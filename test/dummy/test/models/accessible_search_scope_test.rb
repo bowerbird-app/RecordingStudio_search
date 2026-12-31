@@ -28,6 +28,7 @@ class AccessibleSearchScopeTest < ActiveSupport::TestCase
       email: "scope-viewer-#{SecureRandom.hex(4)}@example.com",
       password: "Password123!"
     )
+    DummyAccess.confirm_actor!(@viewer)
     @root = DummyAccess.bootstrap_workspace!(
       name: "Scope Workspace #{SecureRandom.hex(4)}",
       actor: @owner

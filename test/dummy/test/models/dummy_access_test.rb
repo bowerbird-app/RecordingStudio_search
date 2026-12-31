@@ -14,6 +14,8 @@ class DummyAccessTest < ActiveSupport::TestCase
       account.password_confirmation = "Password123!"
       account.name = "Stranger"
     end
+    DummyAccess.confirm_actor!(@owner)
+    DummyAccess.confirm_actor!(@stranger)
   end
 
   test "record_under_workspace! does not self-grant when the actor cannot edit" do

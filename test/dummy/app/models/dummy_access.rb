@@ -61,10 +61,21 @@ module DummyAccess
     end
   end
 
+  # Users 0.45+ treats an unconfirmed user as ineligible for Accessible grants.
+  def confirm_actor!(actor)
+    return actor unless actor.respond_to?(:confirmed?) && actor.respond_to?(:skip_confirmation!)
+    return actor if actor.confirmed?
+
+    actor.skip_confirmation!
+    actor.save!(validate: false) if actor.persisted? && actor.changed?
+    actor
+  end
+
   def bootstrap_workspace!(name:, actor:)
     raise ArgumentError, "actor is required" if actor.blank?
     raise ArgumentError, "name is required" if name.blank?
 
+    confirm_actor!(actor)
     as_actor(actor) do
       workspace = Workspace.find_or_create_by!(name: name)
       root = record_root!(workspace, actor: actor)

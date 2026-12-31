@@ -17,6 +17,7 @@ class ResultFilterTest < ActiveSupport::TestCase
       email: "filter-viewer-#{SecureRandom.hex(4)}@example.com",
       password: "Password123!"
     )
+    DummyAccess.confirm_actor!(@viewer)
     @root = DummyAccess.bootstrap_workspace!(
       name: "Filter Workspace #{SecureRandom.hex(4)}",
       actor: @owner

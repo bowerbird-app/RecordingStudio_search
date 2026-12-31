@@ -11,10 +11,13 @@ class RootSwitchDropdownTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_includes response.body, "Welcome back"
-    assert_includes response.body, "Continue with email"
+    assert_select "input[name='user[email]']", count: 1
     refute_includes response.body, "admin@admin.com"
     assert_select 'html[data-theme="rounded"]', count: 1
-    assert_includes response.body, "min-h-dvh"
+    assert_select "div.flex.w-full.justify-center.pb-12", count: 1
+    assert_includes response.body, "pt-[min(18vh,9rem)]"
+    assert_includes response.body, "max-w-sm"
+    refute_includes response.body, "min-h-dvh"
     assert_select "body[data-recording-studio-default-layout='true']", count: 1
     refute_includes response.body, "mt-28"
     refute_includes response.body, "fixed inset-0"
@@ -57,6 +60,8 @@ class RootSwitchDropdownTest < ActionDispatch::IntegrationTest
     assert_select 'html[data-theme="rounded"]', count: 1
     assert_select 'body[data-theme="rounded"]', count: 1
     assert_select "body[data-recording-studio-default-layout='true']", count: 1
+    assert_select "[data-fp-page-layout-width='wide']", count: 1
+    assert_select ".fp-card", minimum: 1
     refute_includes response.body, "flat-pack-sidebar-layout"
   end
 

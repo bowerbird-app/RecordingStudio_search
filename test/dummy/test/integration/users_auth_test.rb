@@ -10,7 +10,7 @@ class UsersAuthTest < ActionDispatch::IntegrationTest
     assert_match "Welcome back", response.body
     assert_select "input[name='user[email]']", count: 1
     assert_select "input[name='user[password]']", count: 0
-    assert_match "Continue with email", response.body
+    assert_match "Continue", response.body
     refute_match ">Login<", response.body
   end
 
