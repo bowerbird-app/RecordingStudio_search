@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Changed
 
 - Development and dummy Gemfiles pin Recording Studio `v7.17.0` (`~> 7.17`) and Flatpack `v0.5.42` (`~> 0.5`). Accessible is `v0.70.0`, API is `v1.33.0`, Trashable is `v1.3.4`, Users is `v0.59.0`, Admin is `v2.34.1`, Attachable is `v0.49.2`, Root Switchable is `v0.22.1`, Cache is `v0.10.0`, Icons is `v0.5.0`, Logs is `v0.9.0`, Metrics is `v0.11.1`, and Moveable is `v6.1.1`. Dummy also pins Orderable `v0.12.4` because Admin `2.34.1` requires it. The gemspec still requires Recording Studio `>= 7.0`, `< 8.0`. Runtime gemspec dependencies are unchanged. These pins are development and dummy dependencies.
+- Security: lockfile-only dependency updates (action_text-trix 2.1.21, bootsnap 1.27.1, crass 1.0.10, image_processing 2.3.4, jwt 3.6.0, kamal 2.13.0, nokogiri 1.20.0, omniauth 2.4.3, puma 8.2.1, rack 3.2.9, rdoc 8.2.0, simplecov 1.3.3, websocket-driver 0.9.2, websocket-extensions 0.3.0). Dummy `image_processing` pin loosened from `~> 1.2` to `~> 2.0` because the patched release is 2.0.3.
 
 ### Upgrade notes
 
