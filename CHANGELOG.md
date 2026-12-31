@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-31
+
+### Changed
+
+- Development and dummy Gemfiles pin Recording Studio `v7.17.0` (`~> 7.17`) and Flatpack `v0.5.42` (`~> 0.5`). Accessible is `v0.70.0`, API is `v1.33.0`, Trashable is `v1.3.4`, Users is `v0.59.0`, Admin is `v2.34.1`, Attachable is `v0.49.2`, Root Switchable is `v0.22.1`, Cache is `v0.10.0`, Icons is `v0.5.0`, Logs is `v0.9.0`, Metrics is `v0.11.1`, and Moveable is `v6.1.1`. Dummy also pins Orderable `v0.12.4` because Admin `2.34.1` requires it. The gemspec still requires Recording Studio `>= 7.0`, `< 8.0`. Runtime gemspec dependencies are unchanged. These pins are development and dummy dependencies.
+
+### Upgrade notes
+
+- Bump to `0.16.0`. No search migration. Hosts stay on Recording Studio 7. Dummy and development pins move to the tags above. The gemspec floor is unchanged.
+
 ## [0.15.1] - 2026-11-23
 
 ### Added
@@ -401,7 +411,8 @@ First release of Recording Studio Search (renamed from the gem template).
 - Keep `json` on 2.x until Rails’ JSON decoder accepts json 3. Bundler will otherwise pull json 3.0 and query-cache writes fail.
 - To weight fields, change `against:` to `{ title: "A", body: "D" }` (or `--against=title:A,body:D`) and replace the generated `search_vector` expression. List-form `against: %i[title body]` stays equal-weight; no migration. Re-embed after changing weights on a `:pgvector` model.
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_search/compare/v0.15.1...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_search/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/bowerbird-app/RecordingStudio_search/compare/v0.15.1...v0.16.0
 [0.15.1]: https://github.com/bowerbird-app/RecordingStudio_search/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/bowerbird-app/RecordingStudio_search/compare/v0.14.4...v0.15.0
 [0.14.4]: https://github.com/bowerbird-app/RecordingStudio_search/compare/v0.14.3...v0.14.4

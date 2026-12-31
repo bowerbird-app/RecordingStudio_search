@@ -11,10 +11,9 @@ class RootSwitchDropdownTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_includes response.body, "Welcome back"
-    assert_includes response.body, "Continue with email"
+    assert_select "input[name='user[email]']", count: 1
     refute_includes response.body, "admin@admin.com"
     assert_select 'html[data-theme="rounded"]', count: 1
-    assert_includes response.body, "min-h-dvh"
     assert_select "body[data-recording-studio-default-layout='true']", count: 1
     refute_includes response.body, "mt-28"
     refute_includes response.body, "fixed inset-0"

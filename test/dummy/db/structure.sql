@@ -185,6 +185,31 @@ CREATE TABLE public.recording_studio_access_invitations (
 
 
 --
+-- Name: recording_studio_access_requests; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.recording_studio_access_requests (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    actor_type character varying NOT NULL,
+    actor_id uuid NOT NULL,
+    role character varying,
+    action character varying,
+    message text,
+    status character varying DEFAULT 'pending'::character varying NOT NULL,
+    access_recording_id uuid,
+    review_note text,
+    created_at timestamp(6) without time zone NOT NULL,
+    gate_metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
+    target_recording_id uuid NOT NULL,
+    pending_key character varying,
+    CONSTRAINT recording_studio_access_requests_action_length CHECK (((action IS NULL) OR (char_length((action)::text) <= 120))),
+    CONSTRAINT recording_studio_access_requests_message_length CHECK (((message IS NULL) OR (char_length(message) <= 2000))),
+    CONSTRAINT recording_studio_access_requests_note_length CHECK (((review_note IS NULL) OR (char_length(review_note) <= 2000))),
+    CONSTRAINT recording_studio_access_requests_status CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'approved'::character varying, 'denied'::character varying])::text[])))
+);
+
+
+--
 -- Name: recording_studio_access_rules; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -380,7 +405,10 @@ CREATE TABLE public.recording_studio_attachable_attachments (
     root_recording_id uuid,
     caption text,
     credit text,
-    alt_text text
+    alt_text text,
+    rights_confirmed_at timestamp(6) without time zone,
+    rights_confirmed_by character varying,
+    slot character varying
 );
 
 
@@ -472,9 +500,11 @@ CREATE TABLE public.recording_studio_recordings (
     parent_recording_id uuid,
     recordable_id uuid NOT NULL,
     recordable_type character varying NOT NULL,
-    root_recording_id uuid,
+    root_recording_id uuid NOT NULL,
     trashed_at timestamp(6) without time zone,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    recording_studio_orderable_position integer,
+    CONSTRAINT chk_rs_recordings_parentless_own_root CHECK (((parent_recording_id IS NOT NULL) OR (root_recording_id = id)))
 );
 
 
@@ -567,7 +597,8 @@ CREATE TABLE public.recording_studio_user_otp_challenges (
     revoked_at timestamp(6) without time zone,
     delivery_requested_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    target_email character varying
 );
 
 
@@ -604,7 +635,11 @@ CREATE TABLE public.recording_studio_user_profiles (
     last_name character varying,
     time_zone character varying DEFAULT 'UTC'::character varying,
     additional_profile_attributes jsonb DEFAULT '{}'::jsonb NOT NULL,
-    created_at timestamp(6) without time zone NOT NULL
+    created_at timestamp(6) without time zone NOT NULL,
+    description text,
+    phone_country character varying(2),
+    phone_number character varying,
+    show_phone_number boolean DEFAULT false NOT NULL
 );
 
 
@@ -667,6 +702,9 @@ CREATE TABLE public.users (
     confirmed_at timestamp(6) without time zone,
     confirmation_sent_at timestamp(6) without time zone,
     unconfirmed_email character varying,
+    pending_profile_attributes jsonb,
+    invited_at timestamp(6) without time zone,
+    remember_token character varying,
     CONSTRAINT users_registered_with_check CHECK (((registered_with)::text = ANY (ARRAY[('password'::character varying)::text, ('otp'::character varying)::text])))
 );
 
@@ -753,6 +791,14 @@ ALTER TABLE ONLY public.recording_studio_access_constraints
 
 ALTER TABLE ONLY public.recording_studio_access_invitations
     ADD CONSTRAINT recording_studio_access_invitations_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: recording_studio_access_requests recording_studio_access_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recording_studio_access_requests
+    ADD CONSTRAINT recording_studio_access_requests_pkey PRIMARY KEY (id);
 
 
 --
@@ -1073,6 +1119,13 @@ CREATE INDEX idx_rs_attachable_root_active ON public.recording_studio_recordings
 
 
 --
+-- Name: idx_rs_recordings_orderable_sibling_position; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_rs_recordings_orderable_sibling_position ON public.recording_studio_recordings USING btree (parent_recording_id, recording_studio_orderable_position);
+
+
+--
 -- Name: idx_rs_root_switchable_actor_device_scope; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1168,6 +1221,20 @@ CREATE INDEX index_recording_studio_access_constraints_on_action ON public.recor
 --
 
 CREATE INDEX index_recording_studio_access_invitations_on_recording_id ON public.recording_studio_access_invitations USING btree (recording_id);
+
+
+--
+-- Name: index_recording_studio_access_requests_on_actor; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_recording_studio_access_requests_on_actor ON public.recording_studio_access_requests USING btree (actor_type, actor_id);
+
+
+--
+-- Name: index_recording_studio_access_requests_one_pending; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_recording_studio_access_requests_one_pending ON public.recording_studio_access_requests USING btree (pending_key) WHERE (pending_key IS NOT NULL);
 
 
 --
@@ -1437,6 +1504,13 @@ CREATE INDEX index_rs_attachable_attachments_on_root_recording_id ON public.reco
 
 
 --
+-- Name: index_rs_attachable_attachments_on_slot; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_rs_attachable_attachments_on_slot ON public.recording_studio_attachable_attachments USING btree (slot);
+
+
+--
 -- Name: index_rs_events_on_action_and_occurred_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1472,6 +1546,13 @@ CREATE INDEX index_rs_events_on_root_and_timeline ON public.recording_studio_eve
 
 
 --
+-- Name: index_rs_events_on_timeline; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_rs_events_on_timeline ON public.recording_studio_events USING btree (occurred_at DESC, created_at DESC, id DESC);
+
+
+--
 -- Name: index_rs_logs_aggregation_runs_on_name_and_period; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1483,6 +1564,13 @@ CREATE UNIQUE INDEX index_rs_logs_aggregation_runs_on_name_and_period ON public.
 --
 
 CREATE INDEX index_rs_logs_maintenance_runs_on_task_and_subject ON public.recording_studio_logs_maintenance_runs USING btree (task, subject, finished_at);
+
+
+--
+-- Name: index_rs_recordings_on_id_and_root; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_rs_recordings_on_id_and_root ON public.recording_studio_recordings USING btree (id, root_recording_id);
 
 
 --
@@ -1500,10 +1588,17 @@ CREATE INDEX index_rs_recordings_on_root_and_recordable ON public.recording_stud
 
 
 --
--- Name: index_rs_recordings_on_root_recording; Type: INDEX; Schema: public; Owner: -
+-- Name: index_rs_recordings_on_root_created_at_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_rs_recordings_on_root_recording ON public.recording_studio_recordings USING btree (root_recording_id);
+CREATE INDEX index_rs_recordings_on_root_created_at_id ON public.recording_studio_recordings USING btree (root_recording_id, created_at DESC, id DESC);
+
+
+--
+-- Name: index_rs_recordings_on_root_type_created_at_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_rs_recordings_on_root_type_created_at_id ON public.recording_studio_recordings USING btree (root_recording_id, recordable_type, created_at DESC, id DESC);
 
 
 --
@@ -1511,6 +1606,13 @@ CREATE INDEX index_rs_recordings_on_root_recording ON public.recording_studio_re
 --
 
 CREATE UNIQUE INDEX index_rs_unique_root_recording_per_recordable ON public.recording_studio_recordings USING btree (recordable_type, recordable_id) WHERE (parent_recording_id IS NULL);
+
+
+--
+-- Name: index_rs_user_otp_challenges_open_purpose; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_rs_user_otp_challenges_open_purpose ON public.recording_studio_user_otp_challenges USING btree (user_id, purpose) WHERE ((consumed_at IS NULL) AND (revoked_at IS NULL));
 
 
 --
@@ -1616,6 +1718,13 @@ CREATE INDEX index_users_on_email_trgm ON public.users USING gin (email public.g
 --
 
 CREATE INDEX index_users_on_name_trgm ON public.users USING gin (name public.gin_trgm_ops);
+
+
+--
+-- Name: index_users_on_remember_token; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_users_on_remember_token ON public.users USING btree (remember_token);
 
 
 --
@@ -1753,12 +1862,38 @@ ALTER TABLE ONLY public.recording_studio_recordings
 
 
 --
+-- Name: recording_studio_recordings fk_rs_recordings_on_parent_and_root; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recording_studio_recordings
+    ADD CONSTRAINT fk_rs_recordings_on_parent_and_root FOREIGN KEY (parent_recording_id, root_recording_id) REFERENCES public.recording_studio_recordings(id, root_recording_id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
 -- PostgreSQL database dump complete
 --
 
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261231021750'),
+('20261231021741'),
+('20261231021740'),
+('20261231021739'),
+('20261231021738'),
+('20261231021737'),
+('20261231021736'),
+('20261231021735'),
+('20261231021734'),
+('20261231021733'),
+('20261231021732'),
+('20261231021731'),
+('20261231021730'),
+('20261231021729'),
+('20261231021728'),
+('20261231021727'),
+('20261231021726'),
+('20261231021725'),
 ('20261119053406'),
 ('20261119053405'),
 ('20261117000024'),
